@@ -385,6 +385,13 @@ class LabelApp {
                 this.tools[this.currentTool].deactivate();
             }
 
+            // 如果从选择工具切换到其他工具，清除选择状态
+            if (this.currentTool === 'select' && toolName !== 'select') {
+                this.annotationManager.selectAnnotation(null);
+                this.canvasManager.setSelectedAnnotation(null);
+                this.updateAnnotationList();
+            }
+
             // 激活新工具
             this.currentTool = toolName;
             this.tools[toolName].activate();

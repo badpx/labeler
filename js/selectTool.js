@@ -29,6 +29,8 @@ class SelectTool extends BaseTool {
         super.deactivate();
         this.canvasManager.canvas.style.cursor = 'default';
         this.cancelDrag();
+        // 清除选择状态
+        this.selectedAnnotationId = null;
     }
 
     /**
