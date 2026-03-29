@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片打标工具</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- 顶部工具栏 -->
+        <header class="toolbar">
+            <div class="toolbar-section">
+                <button id="selectDirBtn" class="btn btn-primary">
+                    <span class="icon">📁</span> 选择目录
+                </button>
+                <input type="file" id="dirInput" webkitdirectory directory multiple style="display: none;">
+            </div>
+
+            <div class="toolbar-section tools">
+                <button class="tool-btn" data-tool="select" title="选择工具 (Q)">
+                    <span class="icon">🖱️</span>
+                    <span class="label">选择</span>
+                    <kbd>Q</kbd>
+                </button>
+                <button class="tool-btn active" data-tool="point" title="点标注 (1)">
+                    <span class="icon">📍</span>
+                    <span class="label">点</span>
+                    <kbd>1</kbd>
+                </button>
+                <button class="tool-btn" data-tool="rect" title="矩形标注 (2)">
+                    <span class="icon">▭</span>
+                    <span class="label">矩形</span>
+                    <kbd>2</kbd>
+                </button>
+                <button class="tool-btn" data-tool="quad" title="四边形标注 (3)">
+                    <span class="icon">▱</span>
+                    <span class="label">四边形</span>
+                    <kbd>3</kbd>
+                </button>
+            </div>
+
+            <div class="toolbar-section actions">
+                <button id="prevBtn" class="btn" title="上一张 (←)">
+                    <span class="icon">◀</span>
+                </button>
+                <span id="imageCounter" class="counter">0/0</span>
+                <button id="nextBtn" class="btn" title="下一张 (→)">
+                    <span class="icon">▶</span>
+                </button>
+                <button id="exportBtn" class="btn btn-success" title="导出结果">
+                    <span class="icon">💾</span> 导出
+                </button>
+            </div>
+        </header>
+
+        <!-- 主内容区 -->
+        <div class="main-content">
+            <!-- 左侧边栏 - 文件列表 -->
+            <aside class="sidebar sidebar-left">
+                <h3>文件列表 <span id="fileStats" class="stats">(0/0)</span></h3>
+                <div id="fileList" class="file-list">
+                    <p class="empty-tip">请选择目录加载图片</p>
+                </div>
+                <!-- 文件操作说明 -->
+                <div class="file-help">
+                    <p>✅ 已标注</p>
+                    <p>⚪ 未标注</p>
+                </div>
+            </aside>
+
+            <!-- 画布区域 -->
+            <div class="canvas-container">
+                <canvas id="mainCanvas"></canvas>
+                <div id="emptyState" class="empty-state">
+                    <p>请选择图片目录开始打标</p>
+                    <button id="selectDirBtn2" class="btn btn-primary">选择目录</button>
+                </div>
+            </div>
+
+            <!-- 右侧边栏 - 标注列表 -->
+            <aside class="sidebar sidebar-right">
+                <h3>标注列表</h3>
+                <div id="annotationList" class="annotation-list">
+                    <p class="empty-tip">暂无标注</p>
+                </div>
+            </aside>
+        </div>
+
+        <!-- 快捷键提示 -->
+        <div class="shortcuts-hint">
+            <span><kbd>Q</kbd> 选择 <kbd>1</kbd> 点 <kbd>2</kbd> 矩形 <kbd>3</kbd> 四边形</span>
+            <span><kbd>PgUp</kbd> <kbd>PgDn</kbd> 切换图片 <kbd>↑↓←→</kbd> 微调 <kbd>Del</kbd> 删除</span>
+        </div>
+
+        <!-- 状态栏 -->
+        <footer class="statusbar">
+            <div class="status-left">
+                <span id="currentTool">当前工具: 点标注</span>
+                <span id="imageSize"></span>
+            </div>
+            <div class="status-right">
+                <span id="annotationCount">标注数量: 0</span>
+            </div>
+        </footer>
+
+        <!-- 描述输入弹窗 -->
+        <div id="descModal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <h4>添加标注描述</h4>
+                <input type="text" id="descInput" placeholder="请输入描述..." autofocus>
+                <div class="modal-actions">
+                    <button id="cancelDescBtn" class="btn">取消</button>
+                    <button id="confirmDescBtn" class="btn btn-primary">确认</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/canvas.js"></script>
+    <script src="js/annotation.js"></script>
+    <script src="js/tools.js"></script>
+    <script src="js/selectTool.js"></script>
+    <script src="js/keyboard.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
