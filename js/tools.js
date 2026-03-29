@@ -177,8 +177,8 @@ class QuadTool extends BaseTool {
             // 已有顶点，添加新点
             this.points.push(coord);
 
-            // 如果已有4个顶点，自动完成闭合
-            if (this.points.length >= 4) {
+            // 如果已有3个顶点，第3个点确定后自动完成闭合（形成四边形）
+            if (this.points.length >= 3) {
                 this.finishPolygon();
                 return;
             }

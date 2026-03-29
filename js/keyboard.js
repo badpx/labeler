@@ -58,7 +58,8 @@ class KeyboardManager {
 
         // 构建快捷键字符串
         const keyCombo = this.buildKeyCombo(e);
-        const shortcut = this.shortcuts.get(keyCombo);
+        const normalizedKey = this.normalizeKey(keyCombo);
+        const shortcut = this.shortcuts.get(normalizedKey);
 
         if (shortcut) {
             if (shortcut.preventDefault) {

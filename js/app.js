@@ -132,19 +132,19 @@ class LabelApp {
         });
 
         // 方向键微调（仅在选中标注时有效）
-        this.keyboardManager.register('ArrowUp', (e) => this.nudgeSelectedAnnotation(0, -1, e), {
+        this.keyboardManager.register('Up', (e) => this.nudgeSelectedAnnotation(0, -1, e), {
             description: '向上微调选中标注',
             preventDefault: true
         });
-        this.keyboardManager.register('ArrowDown', (e) => this.nudgeSelectedAnnotation(0, 1, e), {
+        this.keyboardManager.register('Down', (e) => this.nudgeSelectedAnnotation(0, 1, e), {
             description: '向下微调选中标注',
             preventDefault: true
         });
-        this.keyboardManager.register('ArrowLeft', (e) => this.nudgeSelectedAnnotation(-1, 0, e), {
+        this.keyboardManager.register('Left', (e) => this.nudgeSelectedAnnotation(-1, 0, e), {
             description: '向左微调选中标注',
             preventDefault: true
         });
-        this.keyboardManager.register('ArrowRight', (e) => this.nudgeSelectedAnnotation(1, 0, e), {
+        this.keyboardManager.register('Right', (e) => this.nudgeSelectedAnnotation(1, 0, e), {
             description: '向右微调选中标注',
             preventDefault: true
         });
@@ -383,6 +383,7 @@ class LabelApp {
 
             // 更新状态栏
             const toolNames = {
+                select: '选择工具',
                 point: '点标注',
                 rect: '矩形标注',
                 quad: '四边形标注'
@@ -670,7 +671,7 @@ class LabelApp {
                 quad: '四边形标注'
             };
             if (statusEl) {
-                statusEl.textContent = `当前工具: ${toolNames[this.currentTool] || '选择工具'}`;
+                statusEl.textContent = `当前工具: ${toolNames[this.currentTool] || this.currentTool}`;
             }
         }, 500);
     }
