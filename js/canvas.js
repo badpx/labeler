@@ -15,6 +15,19 @@ class CanvasManager {
         this.tempPoints = []; // 临时点（用于四边形绘制）
         this.tempRect = null; // 临时矩形（拖拽绘制时）
 
+        // 新增：用户缩放和平移状态
+        this.userScale = 1;           // 用户缩放比例 (0.5 - 4)
+        this.panX = 0;                // 水平平移偏移（像素）
+        this.panY = 0;                // 垂直平移偏移（像素）
+        this.isPanning = false;       // 是否正在平移拖拽中
+        this.panStartX = 0;           // 拖拽开始时的鼠标 X
+        this.panStartY = 0;           // 拖拽开始时的鼠标 Y
+        this.panStartOffsetX = 0;     // 拖拽开始时的 panX
+        this.panStartOffsetY = 0;     // 拖拽开始时的 panY
+
+        // 缩放控制回调
+        this.onZoomChange = null;
+
         // 绑定事件
         this.handleResize = this.handleResize.bind(this);
         window.addEventListener('resize', this.handleResize);
@@ -83,9 +96,16 @@ class CanvasManager {
         const canvasX = screenX - rect.left;
         const canvasY = screenY - rect.top;
 
+        // 考虑平移偏移
+        const adjustedX = canvasX - this.panX;
+        const adjustedY = canvasY - this.panY;
+
+        // 转换为图片坐标
+        const totalScale = this.scale * this.userScale;
+
         return {
-            x: Math.round(canvasX / this.scale),
-            y: Math.round(canvasY / this.scale)
+            x: Math.round(adjustedX / totalScale),
+            y: Math.round(adjustedY / totalScale)
         };
     }
 
@@ -96,9 +116,11 @@ class CanvasManager {
      * @returns {Object} {x, y}
      */
     imageToCanvasCoord(imgX, imgY) {
+        const totalScale = this.scale * this.userScale;
+
         return {
-            x: imgX * this.scale,
-            y: imgY * this.scale
+            x: imgX * totalScale + this.panX,
+            y: imgY * totalScale + this.panY
         };
     }
 
@@ -377,6 +399,126 @@ class CanvasManager {
             this.fitImageToCanvas();
             this.render();
         }
+    }
+
+    /**
+     * 限制平移范围，确保图片至少部分可见
+     */
+    clampPan() {
+        if (!this.currentImage) return;
+
+        const totalScale = this.scale * this.userScale;
+        const imgWidth = this.currentImage.width * totalScale;
+        const imgHeight = this.currentImage.height * totalScale;
+
+        // 允许图片有部分在视口外，但至少保留 100px 可见
+        const minVisible = 100;
+
+        this.panX = Math.max(-imgWidth + minVisible, Math.min(this.canvas.width - minVisible, this.panX));
+        this.panY = Math.max(-imgHeight + minVisible, Math.min(this.canvas.height - minVisible, this.panY));
+    }
+
+    /**
+     * 以指定点为中心进行缩放
+     * @param {number} newScale 新的缩放比例
+     * @param {number} centerX 缩放中心 X（画布坐标）
+     * @param {number} centerY 缩放中心 Y（画布坐标）
+     */
+    zoomTo(newScale, centerX, centerY) {
+        // 限制缩放范围
+        newScale = Math.max(0.5, Math.min(4, newScale));
+
+        if (Math.abs(newScale - this.userScale) < 0.001) return;
+
+        // 计算缩放中心在当前图片上的位置
+        const totalScaleOld = this.scale * this.userScale;
+        const imgX = (centerX - this.panX) / totalScaleOld;
+        const imgY = (centerY - this.panY) / totalScaleOld;
+
+        // 更新缩放比例
+        this.userScale = newScale;
+
+        // 调整 pan 值，使缩放中心保持在原位
+        const totalScaleNew = this.scale * this.userScale;
+        this.panX = centerX - imgX * totalScaleNew;
+        this.panY = centerY - imgY * totalScaleNew;
+
+        // 限制平移范围
+        this.clampPan();
+
+        // 触发回调通知 UI 更新
+        if (this.onZoomChange) {
+            this.onZoomChange(this.userScale);
+        }
+
+        this.render();
+    }
+
+    /**
+     * 重置缩放到 1x
+     */
+    resetZoom() {
+        this.userScale = 1;
+        this.panX = 0;
+        this.panY = 0;
+
+        if (this.onZoomChange) {
+            this.onZoomChange(this.userScale);
+        }
+
+        this.render();
+    }
+
+    /**
+     * 适应画布
+     */
+    fitToCanvas() {
+        this.userScale = 1;
+        this.panX = 0;
+        this.panY = 0;
+        this.fitImageToCanvas();
+
+        if (this.onZoomChange) {
+            this.onZoomChange(this.userScale);
+        }
+
+        this.render();
+    }
+
+    /**
+     * 开始拖拽平移
+     */
+    startPan(startX, startY) {
+        this.isPanning = true;
+        this.panStartX = startX;
+        this.panStartY = startY;
+        this.panStartOffsetX = this.panX;
+        this.panStartOffsetY = this.panY;
+        this.canvas.style.cursor = 'grabbing';
+    }
+
+    /**
+     * 更新拖拽平移
+     */
+    updatePan(currentX, currentY) {
+        if (!this.isPanning) return;
+
+        const dx = currentX - this.panStartX;
+        const dy = currentY - this.panStartY;
+
+        this.panX = this.panStartOffsetX + dx;
+        this.panY = this.panStartOffsetY + dy;
+
+        this.clampPan();
+        this.render();
+    }
+
+    /**
+     * 结束拖拽平移
+     */
+    endPan() {
+        this.isPanning = false;
+        this.canvas.style.cursor = 'default';
     }
 
     /**
