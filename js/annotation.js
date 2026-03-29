@@ -158,16 +158,20 @@ class AnnotationManager {
 
     /**
      * 导出数据为JSON格式
+     * @param {Object} imageSizes - 图片尺寸映射 { imageName: { width, height } }
      * @returns {Object}
      */
-    exportToJSON() {
+    exportToJSON(imageSizes = {}) {
         const result = {};
 
         this.annotations.forEach((annotations, imageName) => {
-            // 按顺时针排序坐标点
+            // 获取当前图片的尺寸（如果没有提供，使用一个很大的默认值）
+            const imageSize = imageSizes[imageName] || { width: 999999, height: 999999 };
+
+            // 按顺时针排序坐标点，并进行边界限制
             const sortedAnnotations = annotations.map(ann => ({
                 ...ann,
-                points: this.sortPointsClockwise(ann.points, ann.type)
+                points: this.sortPointsClockwise(ann.points, ann.type, imageSize.width, imageSize.height)
             }));
 
             result[imageName] = sortedAnnotations;
@@ -182,7 +186,16 @@ class AnnotationManager {
      * @param {string} type
      * @returns {Array}
      */
-    sortPointsClockwise(points, type) {
+    sortPointsClockwise(points, type, imageWidth, imageHeight) {
+        // 边界限制函数
+        const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+        // 限制坐标值在有效范围内
+        const clampPoint = (p) => ({
+            x: clamp(p.x, 0, imageWidth),
+            y: clamp(p.y, 0, imageHeight)
+        });
+
         if (type === 'rect') {
             // 矩形：确保是左上、右下两个点
             if (points.length === 2) {
@@ -190,21 +203,27 @@ class AnnotationManager {
                 const y1 = Math.min(points[0].y, points[1].y);
                 const x2 = Math.max(points[0].x, points[1].x);
                 const y2 = Math.max(points[0].y, points[1].y);
-                return [{ x: x1, y: y1 }, { x: x2, y: y2 }];
+                return [
+                    clampPoint({ x: x1, y: y1 }),
+                    clampPoint({ x: x2, y: y2 })
+                ];
             }
-            return [...points];
+            return points.map(clampPoint);
         }
 
         if (type !== 'quad' || points.length !== 4) {
-            // 点或其他类型保持原顺序
-            return [...points];
+            // 点或其他类型保持原顺序，但限制坐标
+            return points.map(clampPoint);
         }
 
         // 四边形：按左上、右上、右下、左下的顺序排列
+        // 先限制所有点的坐标
+        const clampedPoints = points.map(clampPoint);
+
         // 1. 找出y值最小和最大的点（上排和下排）
-        const sortedByY = [...points].sort((a, b) => a.y - b.y);
-        const topPoints = sortedByY.slice(0, 2);    // y值最小的两个点（上排）
-        const bottomPoints = sortedByY.slice(2);  // y值最大的两个点（下排）
+        const sortedByY = [...clampedPoints].sort((a, b) => a.y - b.y);
+        const topPoints = sortedByY.slice(0, 2);
+        const bottomPoints = sortedByY.slice(2);
 
         // 2. 在上排点中，x值较小的是左上，较大的是右上
         const topLeft = topPoints[0].x < topPoints[1].x ? topPoints[0] : topPoints[1];

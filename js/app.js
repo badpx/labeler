@@ -335,7 +335,10 @@ class LabelApp {
 
         try {
             // 加载图片到画布
-            await this.canvasManager.loadImage(imageFile);
+            const img = await this.canvasManager.loadImage(imageFile);
+
+            // 将 Image 对象保存到 file 对象中，供导出时使用
+            imageFile._image = img;
 
             // 设置当前图片的标注数据
             this.annotationManager.setCurrentImage(imageFile.name);
@@ -738,7 +741,28 @@ class LabelApp {
      * 导出标注数据
      */
     async exportAnnotations() {
-        const data = this.annotationManager.exportToJSON();
+        // 收集所有图片的尺寸信息
+        const imageSizes = {};
+        // 遍历所有已加载图片的标注数据，获取对应的图片尺寸
+        this.annotationManager.annotations.forEach((_, imageName) => {
+            // 在已加载的图片列表中查找该图片
+            const imageFile = this.images.find(img => img.name === imageName);
+            if (imageFile && imageFile._image) {
+                imageSizes[imageName] = {
+                    width: imageFile._image.width,
+                    height: imageFile._image.height
+                };
+            }
+        });
+        // 如果没有找到任何图片尺寸，使用当前图片的尺寸
+        if (Object.keys(imageSizes).length === 0 && this.canvasManager.currentImage) {
+            imageSizes[this.canvasManager.currentImage.name] = {
+                width: this.canvasManager.currentImage.width,
+                height: this.canvasManager.currentImage.height
+            };
+        }
+
+        const data = this.annotationManager.exportToJSON(imageSizes);
 
         // 检查是否有数据
         const hasData = Object.keys(data).length > 0;
