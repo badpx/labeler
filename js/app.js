@@ -46,10 +46,19 @@ class LabelApp {
             selectDirBtn2: document.getElementById('selectDirBtn2'),
             prevBtn: document.getElementById('prevBtn'),
             nextBtn: document.getElementById('nextBtn'),
+            importBtn: document.getElementById('importBtn'),
             exportBtn: document.getElementById('exportBtn'),
 
             // 输入
             dirInput: document.getElementById('dirInput'),
+            importInput: (() => {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.json,application/json';
+                input.style.display = 'none';
+                document.body.appendChild(input);
+                return input;
+            })(),
 
             // 显示
             imageCounter: document.getElementById('imageCounter'),
@@ -197,6 +206,10 @@ class LabelApp {
         // 图片切换
         elements.prevBtn.addEventListener('click', () => this.prevImage());
         elements.nextBtn.addEventListener('click', () => this.nextImage());
+
+        // 导入
+        elements.importBtn.addEventListener('click', () => elements.importInput.click());
+        elements.importInput.addEventListener('change', (e) => this.handleImportJSON(e));
 
         // 导出
         elements.exportBtn.addEventListener('click', () => this.exportAnnotations());
@@ -812,6 +825,94 @@ class LabelApp {
         URL.revokeObjectURL(url);
 
         alert('标注数据已导出');
+    }
+
+    /**
+     * 处理 JSON 导入
+     * @param {Event} e
+     */
+    async handleImportJSON(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        try {
+            // 读取文件内容
+            const text = await file.text();
+            const data = JSON.parse(text);
+
+            // 验证数据格式
+            if (!data || typeof data !== 'object') {
+                throw new Error('无效的 JSON 格式');
+            }
+
+            // 获取所有图片文件名
+            const imageNames = Object.keys(data);
+            if (imageNames.length === 0) {
+                alert('JSON 中未找到标注数据');
+                return;
+            }
+
+            // 检查是否有加载图片目录
+            if (this.images.length === 0) {
+                alert('请先选择图片目录，再导入 JSON 文件');
+                return;
+            }
+
+            // 构建当前图片文件名集合（仅文件名，不含路径）
+            const currentImageNames = new Set(this.images.map(img => img.name));
+
+            // 匹配验证
+            const matchedRecords = [];
+            const unmatchedRecords = [];
+
+            for (const imageName of imageNames) {
+                if (currentImageNames.has(imageName)) {
+                    matchedRecords.push(imageName);
+                } else {
+                    unmatchedRecords.push(imageName);
+                }
+            }
+
+            // 如果所有记录都匹配不到，直接报错
+            if (matchedRecords.length === 0) {
+                alert(`JSON 中的 ${unmatchedRecords.length} 条记录在当前图片目录中都找不到对应文件，导入已取消`);
+                return;
+            }
+
+            // 过滤数据，只保留匹配的记录
+            const filteredData = {};
+            for (const imageName of matchedRecords) {
+                filteredData[imageName] = data[imageName];
+            }
+
+            // 导入数据到 AnnotationManager
+            this.annotationManager.importFromJSON(filteredData);
+
+            // 刷新当前图片的标注显示
+            if (this.currentImageIndex >= 0) {
+                const currentImage = this.images[this.currentImageIndex];
+                this.canvasManager.setAnnotations(
+                    this.annotationManager.getAnnotationsForImage(currentImage.name)
+                );
+            }
+
+            // 更新文件列表以显示已标注状态
+            this.updateFileList();
+
+            // 提示导入结果
+            if (unmatchedRecords.length > 0) {
+                alert(`导入成功！JSON 中的 ${unmatchedRecords.length} 条记录在当前图片目录中找不到对应文件，已自动剔除，剩余 ${matchedRecords.length} 条记录导入成功。`);
+            } else {
+                alert(`导入成功！共 ${matchedRecords.length} 条记录。`);
+            }
+
+        } catch (error) {
+            console.error('导入 JSON 失败:', error);
+            alert('JSON 文件格式不正确，请检查文件内容');
+        } finally {
+            // 重置 input，允许再次选择同一文件
+            e.target.value = '';
+        }
     }
 
     /**
