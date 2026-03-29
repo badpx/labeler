@@ -66,11 +66,10 @@ class CanvasManager {
         this.canvas.width = imgWidth * this.scale;
         this.canvas.height = imgHeight * this.scale;
 
-        this.offsetX = (container.clientWidth - this.canvas.width) / 2;
+        // 垂直居中偏移，水平居中由 CSS flex 布局处理
         this.offsetY = (container.clientHeight - this.canvas.height) / 2;
-
-        this.canvas.style.marginLeft = this.offsetX + 'px';
         this.canvas.style.marginTop = this.offsetY + 'px';
+        // marginLeft 由 CSS justify-content: center 处理
     }
 
     /**
