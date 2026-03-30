@@ -167,13 +167,23 @@ class CanvasManager {
         // 清空画布
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
-        // 绘制图片
+        // 保存上下文状态
+        this.ctx.save();
+
+        // 应用平移
+        this.ctx.translate(this.panX, this.panY);
+
+        // 绘制图片（考虑 userScale）
         if (this.currentImage) {
+            const totalScale = this.scale * this.userScale;
+            const drawWidth = this.currentImage.width * totalScale;
+            const drawHeight = this.currentImage.height * totalScale;
+
             this.ctx.drawImage(
                 this.currentImage,
                 0, 0,
-                this.canvas.width,
-                this.canvas.height
+                drawWidth,
+                drawHeight
             );
         }
 
@@ -209,6 +219,9 @@ class CanvasManager {
                 }
             });
         }
+
+        // 恢复上下文状态
+        this.ctx.restore();
     }
 
     /**
