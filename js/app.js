@@ -308,7 +308,7 @@ class LabelApp {
         this.images = files.filter(file => {
             const ext = '.' + file.name.split('.').pop().toLowerCase();
             return imageExtensions.includes(ext);
-        });
+        }).sort((a, b) => a.name.localeCompare(b.name));
 
         if (this.images.length === 0) {
             alert('未找到图片文件');
